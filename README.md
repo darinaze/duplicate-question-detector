@@ -1,60 +1,137 @@
-# 🔍 Duplicate Questions Detection using NLP
+# 🔍 Duplicate Question Detector
 
-**Duplicate Questions Detection** — проєкт для класифікації пар текстових запитань і передбачення **ймовірності**, що пара є дублікатом (має однаковий зміст).
+A production-ready NLP system that detects whether two questions are semantically equivalent. Built with Sentence-BERT embeddings, PCA dimensionality reduction, and Logistic Regression. Deployed on AWS EC2 with a FastAPI backend and Streamlit UI.
 
-## 2. Бізнес-задача та мета
-Бізнес-задача — автоматично знаходити дубльований/схожий контент. Це корисно для:
-- пошуку схожих назв товарів на маркетплейсах,
-- виявлення дубльованих записів у базах клієнтів,
-- групування повторюваних запитів у повідомленнях/підтримці.
-Мета — побудувати максимально точну модель для прогнозу ймовірності дубліката.
+**Live Demo:** http://your-ec2-url.amazonaws.com:8501  
+**API Docs:** http://your-ec2-url.amazonaws.com:8000/docs
 
-## 3. Дані
-- **Джерело:** Quora Question Pairs (Kaggle) — https://www.kaggle.com/c/quora-question-pairs  
-- **Розмір:** Train ≈ 323 000 пар, Test ≈ 80 000 пар  
-- **Опис:** `question1`, `question2`, мітка `label` (1 — дублікати, 0 — не дублікати).
+---
 
-## 4. Підхід до оцінювання, обрана метрика
-Задача — бінарна класифікація з імовірнісним виходом.
-- **Основна метрика:** LogLoss (якість прогнозованих ймовірностей)
-- **Додаткові:** F1-score, Accuracy
+## Business Use Cases
 
-## 5. Підхід до розв'язку, інструменти
-- Baseline моделі на простих ознаках.
-- Sentence-BERT embeddings для семантичних ознак.
-- PCA для зменшення розмірності embeddings.
-- Ознаки на основі embeddings: cosine similarity, |q1−q2| (абсолютна різниця), q1·q2 (поелементний добуток).
-- Додаткові лексичні ознаки: TF-IDF cosine similarity, кількість спільних слів.
-- Фінальний класифікатор: Logistic Regression (lbfgs).
-Інструменти: Python, NumPy, Pandas, scikit-learn, sentence-transformers, Jupyter/Colab.
+- Detecting duplicate support tickets or customer queries
+- Finding similar product names on marketplaces
+- Deduplicating customer records in databases
+- Grouping repeated questions in Q&A platforms
 
-## 6. Результати (таблиця експериментів)
-| Модель                                   | Ознаки                                                                 | LogLoss |  F1   | Accuracy |
-|------------------------------------------|------------------------------------------------------------------------|---------|-------|----------|
-| Baseline LogReg                          | TF-IDF cosine similarity між question1 та question2                    | ~0.47   | ~0.71 | ~0.77    |
-| LogReg + SBERT (повні ознаки)            | Sentence-BERT embeddings (384) + cosine similarity + |q1−q2| + q1·q2  | ~0.41   | ~0.74 | ~0.78    |
-| SBERT + агрегати                         | Sentence-BERT embeddings + агрегати різниці та добутку (mean, max, L2) | >0.41   | <0.74 | ~0.77    |
-| SBERT + PCA (64)                         | Sentence-BERT → PCA (64) + |q1−q2| + q1·q2 + cosine similarity          | ~0.398  | ~0.757| ~0.80    |
-| **SBERT + PCA + TF-IDF + common words**  | **PCA(64) + |q1−q2| + q1·q2 + TF-IDF cosine + кількість спільних слів** | **0.3875** | **0.7640** | **0.81** |
+---
 
+## Model Performance
 
+| Model | Features | LogLoss | F1 | Accuracy |
+|---|---|---|---|---|
+| Baseline LogReg | TF-IDF cosine similarity | ~0.47 | ~0.71 | ~0.77 |
+| LogReg + SBERT | SBERT embeddings (384) + cosine + diff + prod | ~0.41 | ~0.74 | ~0.78 |
+| SBERT + aggregates | SBERT + mean/max/L2 aggregates | >0.41 | <0.74 | ~0.77 |
+| SBERT + PCA (64) | SBERT → PCA(64) + diff + prod + cosine | ~0.398 | ~0.757 | ~0.80 |
+| **SBERT + PCA + TF-IDF + common words** | **PCA(64) + diff + prod + TF-IDF cosine + common words** | **0.3875** | **0.7640** | **0.81** |
 
-## 7. Висновки
-Найкращий результат дала комбінація **Sentence-BERT + PCA** (для стабільності та зменшення розмірності) та простих лексичних ознак (**TF-IDF cosine** і **кількість спільних слів**). Фінальна модель має найнижчий LogLoss і найвищий F1 серед протестованих варіантів.
+---
 
-Практичний інсайт, отриманий у ході експериментів, полягає в тому, що семантичні embeddingи добре виявляють схожість за змістом, але можуть переоцінювати подібність між різними формулюваннями. 
+## Solution Approach
 
-Додавання лексичних ознак дозволяє зменшити кількість хибнопозитивних спрацьовувань, оскільки такі ознаки враховують фактичний перетин слів між питаннями. Застосування PCA додатково спростило простір ознак і зробило модель більш стійкою до шуму.
+The best result was achieved by combining semantic and lexical features:
 
-З точки зору бізнес-застосувань, запропонована модель може використовуватися для автоматичного виявлення дубльованого контенту в різних системах: об’єднання схожих запитів користувачів, очищення клієнтських баз даних, пошуку схожих назв товарів або повторюваних звернень у службах підтримки. Модель працює швидко, не потребує складного донавчання та може бути легко інтегрована в існуючі інформаційні системи.
+- **Sentence-BERT** (`all-MiniLM-L6-v2`) for semantic embeddings
+- **PCA** (64 components) for dimensionality reduction and stability
+- **TF-IDF cosine similarity** as a lexical overlap feature
+- **Common word count** to reduce false positives
+- **Logistic Regression** (lbfgs) as the final classifier
 
-Основні обмеження моделі пов’язані з тим, що вона не є end-to-end нейронною мережею і не навчається безпосередньо на текстах. Якість прогнозів значною мірою залежить від якості попередньо отриманих embeddings та вибраних ознак. Крім того, модель може помилятися у випадках, коли запитання мають однаковий зміст, але зовсім різну лексику.
+Key insight: semantic embeddings capture meaning well but can overestimate similarity between differently worded questions. Adding lexical features significantly reduces false positives.
 
-Подальші напрями покращення можуть включати fine-tuning BERT-моделі під конкретну задачу, використання cross-encoder підходів для глибшого аналізу пар текстів або застосування більш складних моделей класифікації. Також можливим є розширення набору лексичних ознак та адаптація моделі під конкретні домени бізнесу.
+---
 
-## 8. Як запустити проєкт (Installation & Usage)
+## Project Structure
+├── app/          # FastAPI backend
+├── streamlit/    # Streamlit UI
+├── models/       # Saved models
+├── notebooks/    # Experiments
+└── src/          # Helper modules
+---
+
+## API
+
+**POST** `/predict`
+
+Request:
+```json
+{
+  "question1": "What is the capital of France?",
+  "question2": "What is France's capital city?"
+}
+```
+
+Response:
+```json
+{
+  "is_duplicate": true,
+  "probability": 0.797734
+}
+```
+
+---
+
+## Local Setup
+
 ```bash
-git clone <repository_url>
-cd duplicate-questions-detection
+git clone https://github.com/darinaze/Quora
+cd Quora
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-jupyter notebook
+```
+
+Run the API:
+```bash
+uvicorn app.main:app --reload
+```
+
+Run the UI (in a separate terminal):
+```bash
+streamlit run streamlit/app.py
+```
+
+---
+## Testing
+
+```bash
+pytest tests/ -v
+```
+
+Tests cover:
+- API health check
+- Duplicate detection
+- Non-duplicate detection
+- Edge cases (empty strings, missing fields)
+
+## Deployment
+
+Deployed on **AWS EC2** (t2.micro, Free Tier):
+- FastAPI served via Uvicorn on port 8000
+- Streamlit UI on port 8501
+
+---
+
+## Tech Stack
+
+Python · FastAPI · Streamlit · Sentence-Transformers · scikit-learn · NumPy · Pandas · AWS EC2
+
+---
+
+## Dataset
+
+[Quora Question Pairs](https://www.kaggle.com/c/quora-question-pairs) — 323K train pairs, 80K test pairs.
+
+---
+
+## Limitations & Future Work
+
+**Current limitations:**
+- Not an end-to-end neural network — quality depends on pre-computed embeddings and handcrafted features
+- May struggle when questions have the same meaning but very different vocabulary
+
+**Future improvements:**
+- Fine-tuning BERT directly on this task
+- Cross-encoder architecture for deeper pair analysis
+- Domain-specific adaptation
