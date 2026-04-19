@@ -2,8 +2,8 @@
 
 A production-ready NLP system that detects whether two questions are semantically equivalent. Built with Sentence-BERT embeddings, PCA dimensionality reduction, and Logistic Regression. Deployed on AWS EC2 with a FastAPI backend and Streamlit UI.
 
-**Live Demo:** http://your-ec2-url.amazonaws.com:8501  
-**API Docs:** http://your-ec2-url.amazonaws.com:8000/docs
+**Live Demo:** http://34.234.83.233:8501  
+**API Docs:** http://34.234.83.233:8000/docs
 
 ---
 
