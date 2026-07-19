@@ -75,8 +75,8 @@ Response:
 ## Local Setup
 
 ```bash
-git clone https://github.com/darinaze/Quora
-cd Quora
+git clone https://github.com/darinaze/duplicate-question-detection
+cd duplicate-question-detection
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
