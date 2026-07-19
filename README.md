@@ -41,15 +41,17 @@ The best result was achieved by combining semantic and lexical features:
 Key insight: semantic embeddings capture meaning well but can overestimate similarity between differently worded questions. Adding lexical features significantly reduces false positives.
 
 ---
-
 ## Project Structure
+
+```
 ├── app/          # FastAPI backend
 ├── streamlit/    # Streamlit UI
 ├── models/       # Saved models
 ├── notebooks/    # Experiments
 └── src/          # Helper modules
----
+```
 
+---
 ## API
 
 **POST** `/predict`
